@@ -47,8 +47,8 @@ impl Importer for Csv {
 
         for result in reader.records() {
             let record = result?;
-            if let (Some(timestamp), Some(duration), Some(command)) =
-                (record.get(0), record.get(1), record.get(2))
+            if let (Some(timestamp), Some(duration), Some(hostname), Some(command)) =
+                (record.get(0), record.get(1), record.get(2), record.get(3))
             {
                 let timestamp = timestamp
                     .parse::<i64>()
@@ -60,7 +60,8 @@ impl Importer for Csv {
                 let imported = History::import()
                     .timestamp(timestamp)
                     .command(command.trim().to_string())
-                    .duration(duration);
+                    .duration(duration)
+                    .hostname(hostname.trim().to_string());
 
                 h.push(imported.build().into()).await?;
             }
@@ -81,10 +82,10 @@ mod test {
     #[tokio::test]
     async fn test_parse_file() {
         let mut file = NamedTempFile::new().unwrap();
-        writeln!(file, "timestamp,duration,command").unwrap();
-        writeln!(file, "1613322469,10,cargo install atuin").unwrap();
-        writeln!(file, "1613322470,5,ls -la").unwrap();
-        writeln!(file, "1613322471,3,git status").unwrap();
+        writeln!(file, "timestamp,duration,hostname,command").unwrap();
+        writeln!(file, "1613322469,10,foo,cargo install atuin").unwrap();
+        writeln!(file, "1613322470,5,bar,ls -la").unwrap();
+        writeln!(file, "1613322471,3,foo,git status").unwrap();
 
         let path = file.path().to_path_buf();
         fs::copy(&path, HISTORY_FILE).unwrap();
